@@ -4,6 +4,7 @@
 #include "lix/Core/Log.hpp"
 #include "lix/Core/Time.hpp"
 #include "lix/Render/GL.hpp"
+#include "lix/Render/Texture.hpp"
 #include "lix/Scene/SceneSerializer.hpp"
 #include "lix/Script/Script.hpp"
 
@@ -21,6 +22,16 @@
 namespace lix {
 
 static const char* GIZMO_NAMES[3] = {"Translation", "Rotation", "Echelle"};
+
+static void addLightMarker(World& world, Entity e, const glm::vec3& color) {
+    MeshRenderer& mr = world.add(e, MeshRenderer{});
+    mr.meshId = "sphere";
+    mr.material.type = Material::Type::Unlit;
+    mr.material.emissive = color;
+    mr.material.emissiveIntensity = 2.0f;
+    mr.castShadows = false;
+    world.getTransform(e)->scale = glm::vec3(0.15f);
+}
 
 int Editor::run() {
     if (!init()) return 1;
@@ -87,23 +98,32 @@ void Editor::shutdown() {
 void Editor::setDefaultScene() {
     m_world.clear();
     m_world.name = "Nouvelle scene";
-    m_world.environment.timeOfDay = 10.0f;
+    m_world.environment.timeOfDay = 16.5f;
+    m_world.environment.turbidity = 3.0f;
+    m_world.environment.fogDensity = 0.0008f;
+
+    static std::shared_ptr<Texture2D> checker;
+    if (!checker) {
+        checker = std::make_shared<Texture2D>();
+        checker->createChecker(512, 512, 8, glm::vec3(0.82f), glm::vec3(0.28f, 0.30f, 0.34f));
+    }
 
     Entity ground = m_world.createEntity("Sol");
     auto& gm = m_world.add(ground, MeshRenderer{});
     gm.meshId = "plane";
-    gm.material.albedo = glm::vec4(0.45f, 0.5f, 0.42f, 1.0f);
-    gm.material.roughness = 0.9f;
-    gm.material.tiling = glm::vec2(20.0f);
+    gm.material.albedo = glm::vec4(1.0f);
+    gm.material.albedoMap = checker;
+    gm.material.roughness = 0.85f;
+    gm.material.tiling = glm::vec2(16.0f);
     m_world.getTransform(ground)->scale = glm::vec3(60.0f);
     m_world.add(ground, BoxCollider{});
 
-    Entity cube = m_world.createEntity("Cube metal");
+    Entity cube = m_world.createEntity("Cube laque");
     auto& cm = m_world.add(cube, MeshRenderer{});
     cm.meshId = "cube";
-    cm.material.albedo = glm::vec4(0.9f, 0.3f, 0.2f, 1.0f);
-    cm.material.metallic = 0.9f;
-    cm.material.roughness = 0.25f;
+    cm.material.albedo = glm::vec4(0.85f, 0.25f, 0.15f, 1.0f);
+    cm.material.metallic = 0.0f;
+    cm.material.roughness = 0.3f;
     m_world.getTransform(cube)->position = glm::vec3(0.0f, 1.0f, 0.0f);
     m_world.add(cube, BoxCollider{});
 
@@ -112,16 +132,29 @@ void Editor::setDefaultScene() {
     bm.meshId = "sphere";
     bm.material.albedo = glm::vec4(1.0f, 0.77f, 0.34f, 1.0f);
     bm.material.metallic = 1.0f;
-    bm.material.roughness = 0.15f;
+    bm.material.roughness = 0.12f;
     m_world.getTransform(ball)->position = glm::vec3(3.0f, 1.0f, -2.0f);
     m_world.add(ball, BoxCollider{});
+
+    Entity glow = m_world.createEntity("Cube lumineux");
+    auto& wm = m_world.add(glow, MeshRenderer{});
+    wm.meshId = "cube";
+    wm.material.albedo = glm::vec4(1.0f, 0.6f, 0.2f, 1.0f);
+    wm.material.emissive = glm::vec3(1.0f, 0.45f, 0.1f);
+    wm.material.emissiveIntensity = 2.5f;
+    wm.material.roughness = 0.5f;
+    m_world.getTransform(glow)->position = glm::vec3(-3.0f, 0.8f, -2.5f);
+    m_world.getTransform(glow)->scale = glm::vec3(0.8f, 0.6f, 0.8f);
+    m_world.add(glow, BoxCollider{});
 
     Entity lamp = m_world.createEntity("Lampe bleue");
     auto& ll = m_world.add(lamp, LightComponent{});
     ll.type = LightComponent::Type::Point;
     ll.color = glm::vec3(0.3f, 0.6f, 1.0f);
-    ll.intensity = 6.0f;
+    ll.intensity = 18.0f;
+    ll.range = 25.0f;
     m_world.getTransform(lamp)->position = glm::vec3(-3.0f, 2.5f, 1.0f);
+    addLightMarker(m_world, lamp, ll.color);
 }
 
 void Editor::newScene() {
@@ -337,9 +370,11 @@ void Editor::drawMenuBar() {
             auto* l = m_world.getLight(e);
             if (l) {
                 l->type = LightComponent::Type::Point;
-                l->intensity = 6.0f;
+                l->intensity = 18.0f;
+                addLightMarker(m_world, e, l->color);
             }
         }
+        if (ImGui::MenuItem("Importer un modele OBJ...")) m_objPopup = true;
         if (ImGui::MenuItem("Ajouter un plan d'eau")) {
             Entity e = createEntityAt("Eau", glm::vec3(0.0f, -0.5f, 0.0f));
             auto& mr = m_world.add(e, MeshRenderer{});
@@ -374,6 +409,35 @@ void Editor::drawMenuBar() {
 
     if (m_openPopup) ImGui::OpenPopup("Ouvrir une scene");
     if (m_savePopup) ImGui::OpenPopup("Sauvegarder la scene");
+    if (m_objPopup) ImGui::OpenPopup("Importer un modele OBJ");
+
+    if (ImGui::BeginPopupModal("Importer un modele OBJ", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::InputText("Fichier .obj", m_fileBuffer, sizeof(m_fileBuffer));
+        if (ImGui::Button("Importer")) {
+            std::string path = m_fileBuffer;
+            std::string name = path;
+            size_t slash = name.find_last_of("/\\");
+            if (slash != std::string::npos) name = name.substr(slash + 1);
+            size_t dot = name.find_last_of('.');
+            if (dot != std::string::npos) name = name.substr(0, dot);
+            if (!name.empty() && AssetManager::get().loadOBJ(name, path)) {
+                Entity e = createEntityAt(name, m_camera.position + m_camera.forward() * 8.0f);
+                m_world.add(e, MeshRenderer{}).meshId = name;
+                m_objPopup = false;
+                m_fileBuffer[0] = '\0';
+                ImGui::CloseCurrentPopup();
+            } else {
+                LIX_ERROR("Impossible de charger le modele : %s", path.c_str());
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Annuler")) {
+            m_objPopup = false;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
 
     if (ImGui::BeginPopupModal("Ouvrir une scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::InputText("Chemin", m_fileBuffer, sizeof(m_fileBuffer));
@@ -428,7 +492,8 @@ void Editor::drawHierarchy() {
         Entity e = createEntityAt("Lampe", m_camera.position + m_camera.forward() * 8.0f);
         auto& l = m_world.add(e, LightComponent{});
         l.type = LightComponent::Type::Point;
-        l.intensity = 6.0f;
+        l.intensity = 18.0f;
+        addLightMarker(m_world, e, l.color);
     }
     ImGui::SameLine();
     if (ImGui::Button("+ Vide")) createEntityAt("Vide", glm::vec3(0.0f));

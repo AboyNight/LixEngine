@@ -72,6 +72,7 @@ private:
     std::string m_scenePath;
     bool m_openPopup = false;
     bool m_savePopup = false;
+    bool m_objPopup = false;
     char m_fileBuffer[512] = "scenes/ma-scene.lix.json";
     bool m_showDemo = false;
 

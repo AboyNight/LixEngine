@@ -273,6 +273,7 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
     // Point lights
     glm::vec3 plPos[8];
     glm::vec3 plColor[8];
+    float plRange[8];
     int plCount = 0;
     for (auto& [e, light] : world.lights()) {
         if (light.type != LightComponent::Type::Point || plCount >= 8) continue;
@@ -280,6 +281,7 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
         if (!t) continue;
         plPos[plCount] = t->position;
         plColor[plCount] = light.color * light.intensity;
+        plRange[plCount] = light.range;
         plCount++;
     }
 
@@ -308,6 +310,7 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
     Uniform1i(m_pbr.uniformLocation("uPointLightCount"), plCount);
     Uniform3fv(m_pbr.uniformLocation("uPointLightPos[0]"), plCount, &plPos[0][0]);
     Uniform3fv(m_pbr.uniformLocation("uPointLightColor[0]"), plCount, &plColor[0][0]);
+    Uniform1fv(m_pbr.uniformLocation("uPointLightRange[0]"), plCount, plRange);
 
     std::vector<std::pair<Entity, MeshRenderer*>> transparent;
     for (auto& [e, mr] : world.meshRenderers()) {
@@ -404,6 +407,7 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
         Uniform1i(m_pbr.uniformLocation("uPointLightCount"), plCount);
         Uniform3fv(m_pbr.uniformLocation("uPointLightPos[0]"), plCount, &plPos[0][0]);
         Uniform3fv(m_pbr.uniformLocation("uPointLightColor[0]"), plCount, &plColor[0][0]);
+        Uniform1fv(m_pbr.uniformLocation("uPointLightRange[0]"), plCount, plRange);
         for (auto& [e, mr] : transparent) {
             auto mesh = AssetManager::get().get(mr->meshId);
             auto* t = world.getTransform(e);

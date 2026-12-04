@@ -54,7 +54,7 @@ struct LightComponent {
     enum class Type { Directional, Point };
     Type type = Type::Point;
     glm::vec3 color{1.0f};
-    float intensity = 1.0f;
+    float intensity = 10.0f;
     float range = 25.0f;            // point lights
     bool castShadows = false;       // directional only (single main shadow caster)
 };

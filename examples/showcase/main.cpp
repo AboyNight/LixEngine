@@ -129,16 +129,16 @@ int main() {
     LightComponent& light = world.addComponent(lamp, LightComponent{});
     light.type = LightComponent::Type::Point;
     light.color = glm::vec3(1.0f, 0.75f, 0.45f);
-    light.intensity = 3.0f;
-    light.range = 30.0f;
+    light.intensity = 20.0f;
+    light.range = 25.0f;
     {
         MeshRenderer& mr = world.addComponent(lamp, MeshRenderer{});
         mr.meshId = "sphere";
         mr.material.type = Material::Type::Unlit;
         mr.material.emissive = light.color;
-        mr.material.emissiveIntensity = 4.0f;
+        mr.material.emissiveIntensity = 2.0f;
         mr.castShadows = false;
-        world.getTransform(lamp)->scale = glm::vec3(0.4f);
+        world.getTransform(lamp)->scale = glm::vec3(0.15f);
     }
 
     Entity sunGizmo = world.createEntity("Soleil");

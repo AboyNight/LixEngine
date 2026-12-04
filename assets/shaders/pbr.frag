@@ -29,6 +29,7 @@ uniform sampler2D uShadowMap;
 uniform int uPointLightCount;
 uniform vec3 uPointLightPos[8];
 uniform vec3 uPointLightColor[8];
+uniform float uPointLightRange[8];
 
 uniform vec3 uAmbientColor;
 uniform float uAmbientIntensity;
@@ -114,8 +115,9 @@ void main() {
             H = normalize(V + L);
             NdotL = max(dot(N, L), 0.0);
             if (NdotL > 0.0) {
-                float att = clamp(1.0 - dist / 40.0, 0.0, 1.0);
-                att *= att;
+                float range = max(uPointLightRange[i], 0.1);
+                float window = pow(clamp(1.0 - pow(dist / range, 4.0), 0.0, 1.0), 2.0);
+                float att = window / max(dist * dist, 0.04);
                 float d = distributionGGX(N, H, uRoughness);
                 float g = geometrySmith(NdotV, NdotL, uRoughness);
                 vec3 f = fresnelSchlick(NdotV, F0);
