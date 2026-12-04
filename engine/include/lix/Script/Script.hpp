@@ -62,4 +62,4 @@ private:
             NAME, [] { return std::static_pointer_cast<::lix::scene::Script>(              \
                              std::make_shared<::lix::CLASS>()); });                        \
         return true;                                                                       \
-    };
+    }();

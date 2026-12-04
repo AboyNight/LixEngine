@@ -12,7 +12,9 @@
 #include <imgui_impl_opengl3.h>
 #include <ImGuizmo.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/matrix_decompose.hpp>
 
