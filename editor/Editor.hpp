@@ -48,6 +48,7 @@ private:
     void pickEntity(const glm::vec2& ndc);
     void drawGizmo();
     void focusCameraOnSelected();
+    void dropToGround(Entity e);
 
     Window m_window;
     Renderer m_renderer;
@@ -61,6 +62,10 @@ private:
 
     Entity m_selected = 0;
     int m_gizmoOperation = 0; // 0 translate, 1 rotate, 2 scale
+    bool m_snap = false;
+    float m_snapTranslate = 0.5f;
+    float m_snapRotate = 15.0f;
+    float m_snapScale = 0.1f;
 
     bool m_running = false;
     bool m_viewportFocused = false;

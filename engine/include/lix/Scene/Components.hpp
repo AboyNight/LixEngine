@@ -51,11 +51,13 @@ struct MeshRenderer {
 };
 
 struct LightComponent {
-    enum class Type { Directional, Point };
+    enum class Type { Directional, Point, Spot };
     Type type = Type::Point;
     glm::vec3 color{1.0f};
     float intensity = 10.0f;
-    float range = 25.0f;            // point lights
+    float range = 25.0f;            // point/spot lights
+    float innerAngle = 25.0f;       // spot, degrees
+    float outerAngle = 40.0f;       // spot, degrees (direction = forward of the entity)
     bool castShadows = false;       // directional only (single main shadow caster)
 };
 

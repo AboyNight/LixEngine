@@ -170,9 +170,11 @@ bool loadOBJ(const std::string& path, std::vector<Vertex>& outVertices,
     std::vector<glm::vec3> positions;
     std::vector<glm::vec3> normals;
     std::vector<glm::vec2> uvs;
+    std::vector<size_t> outPosIndex;
     std::string line;
     outVertices.clear();
     outIndices.clear();
+    outPosIndex.clear();
 
     auto parseIndex = [](const std::string& token, size_t count) -> long {
         long i = std::strtol(token.c_str(), nullptr, 10);
@@ -216,6 +218,7 @@ bool loadOBJ(const std::string& path, std::vector<Vertex>& outVertices,
                 vertex.normal = (ni >= 0) ? normals[ni] : glm::vec3(0.0f, 1.0f, 0.0f);
                 vertex.uv = (ti >= 0) ? uvs[ti] : glm::vec2(0.0f);
                 outVertices.push_back(vertex);
+                outPosIndex.push_back(static_cast<size_t>(pi));
                 face.push_back(static_cast<unsigned int>(outVertices.size() - 1));
             }
             // Triangulate as a fan (works for convex faces; OBJ importers assume this).
@@ -227,14 +230,17 @@ bool loadOBJ(const std::string& path, std::vector<Vertex>& outVertices,
         }
     }
 
-    // Flat-shade fallback when normals are missing: compute per-face normals.
+    // Smooth-shade fallback when normals are missing: area-weighted normals per position.
     if (normals.empty()) {
+        std::unordered_map<size_t, glm::vec3> accumulated;
         for (size_t i = 0; i + 2 < outIndices.size(); i += 3) {
-            Vertex& a = outVertices[outIndices[i]];
-            Vertex& b = outVertices[outIndices[i + 1]];
-            Vertex& c = outVertices[outIndices[i + 2]];
-            glm::vec3 n = glm::normalize(glm::cross(b.position - a.position, c.position - a.position));
-            a.normal = b.normal = c.normal = n;
+            glm::vec3 n = glm::cross(outVertices[outIndices[i + 1]].position - outVertices[outIndices[i]].position,
+                                     outVertices[outIndices[i + 2]].position - outVertices[outIndices[i]].position);
+            for (int k = 0; k < 3; ++k) accumulated[outPosIndex[outIndices[i + k]]] += n;
+        }
+        for (size_t i = 0; i < outVertices.size(); ++i) {
+            auto it = accumulated.find(outPosIndex[i]);
+            if (it != accumulated.end()) outVertices[i].normal = glm::normalize(it->second);
         }
     }
 

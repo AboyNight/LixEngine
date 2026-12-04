@@ -285,6 +285,26 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
         plCount++;
     }
 
+    glm::vec3 slPos[8];
+    glm::vec3 slDir[8];
+    glm::vec3 slColor[8];
+    float slRange[8];
+    float slInner[8];
+    float slOuter[8];
+    int slCount = 0;
+    for (auto& [e, light] : world.lights()) {
+        if (light.type != LightComponent::Type::Spot || slCount >= 8) continue;
+        auto* t = world.getTransform(e);
+        if (!t) continue;
+        slPos[slCount] = t->position;
+        slDir[slCount] = glm::normalize(t->forward());
+        slColor[slCount] = light.color * light.intensity;
+        slRange[slCount] = light.range;
+        slInner[slCount] = std::cos(glm::radians(std::min(light.innerAngle, light.outerAngle)));
+        slOuter[slCount] = std::cos(glm::radians(light.outerAngle));
+        slCount++;
+    }
+
     auto setupCommon = [&](Shader& s) {
         UniformMatrix4fv(s.uniformLocation("uViewProj"), 1, GL_FALSE, &viewProj[0][0]);
         UniformMatrix4fv(s.uniformLocation("uLightSpace"), 1, GL_FALSE, &lightSpace[0][0]);
@@ -311,6 +331,13 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
     Uniform3fv(m_pbr.uniformLocation("uPointLightPos[0]"), plCount, &plPos[0][0]);
     Uniform3fv(m_pbr.uniformLocation("uPointLightColor[0]"), plCount, &plColor[0][0]);
     Uniform1fv(m_pbr.uniformLocation("uPointLightRange[0]"), plCount, plRange);
+    Uniform1i(m_pbr.uniformLocation("uSpotLightCount"), slCount);
+    Uniform3fv(m_pbr.uniformLocation("uSpotLightPos[0]"), slCount, &slPos[0][0]);
+    Uniform3fv(m_pbr.uniformLocation("uSpotLightDir[0]"), slCount, &slDir[0][0]);
+    Uniform3fv(m_pbr.uniformLocation("uSpotLightColor[0]"), slCount, &slColor[0][0]);
+    Uniform1fv(m_pbr.uniformLocation("uSpotLightRange[0]"), slCount, slRange);
+    Uniform1fv(m_pbr.uniformLocation("uSpotLightInner[0]"), slCount, slInner);
+    Uniform1fv(m_pbr.uniformLocation("uSpotLightOuter[0]"), slCount, slOuter);
 
     std::vector<std::pair<Entity, MeshRenderer*>> transparent;
     for (auto& [e, mr] : world.meshRenderers()) {
@@ -408,6 +435,13 @@ void Renderer::drawScene(World& world, const Camera& camera, const glm::mat4& vi
         Uniform3fv(m_pbr.uniformLocation("uPointLightPos[0]"), plCount, &plPos[0][0]);
         Uniform3fv(m_pbr.uniformLocation("uPointLightColor[0]"), plCount, &plColor[0][0]);
         Uniform1fv(m_pbr.uniformLocation("uPointLightRange[0]"), plCount, plRange);
+        Uniform1i(m_pbr.uniformLocation("uSpotLightCount"), slCount);
+        Uniform3fv(m_pbr.uniformLocation("uSpotLightPos[0]"), slCount, &slPos[0][0]);
+        Uniform3fv(m_pbr.uniformLocation("uSpotLightDir[0]"), slCount, &slDir[0][0]);
+        Uniform3fv(m_pbr.uniformLocation("uSpotLightColor[0]"), slCount, &slColor[0][0]);
+        Uniform1fv(m_pbr.uniformLocation("uSpotLightRange[0]"), slCount, slRange);
+        Uniform1fv(m_pbr.uniformLocation("uSpotLightInner[0]"), slCount, slInner);
+        Uniform1fv(m_pbr.uniformLocation("uSpotLightOuter[0]"), slCount, slOuter);
         for (auto& [e, mr] : transparent) {
             auto mesh = AssetManager::get().get(mr->meshId);
             auto* t = world.getTransform(e);

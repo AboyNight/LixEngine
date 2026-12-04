@@ -108,6 +108,8 @@ std::string SceneSerializer::toJson(const World& world) {
                            {"color", vec3ToJson(l->color)},
                            {"intensity", l->intensity},
                            {"range", l->range},
+                           {"innerAngle", l->innerAngle},
+                           {"outerAngle", l->outerAngle},
                            {"castShadows", l->castShadows}};
         }
         if (const CameraComponent* c = world.getCamera(e)) {
@@ -196,6 +198,8 @@ bool SceneSerializer::fromJson(World& world, const std::string& text) {
             if (l.contains("color")) lc.color = vec3FromJson(l["color"], {1, 1, 1});
             lc.intensity = l.value("intensity", 1.0f);
             lc.range = l.value("range", 25.0f);
+            lc.innerAngle = l.value("innerAngle", 25.0f);
+            lc.outerAngle = l.value("outerAngle", 40.0f);
             lc.castShadows = l.value("castShadows", false);
             world.add(e, lc);
         }

@@ -2,6 +2,7 @@
 
 #include "lix/Assets/AssetManager.hpp"
 #include "lix/Core/Log.hpp"
+#include "lix/Physics/PhysicsWorld.hpp"
 #include "lix/Core/Time.hpp"
 #include "lix/Render/GL.hpp"
 #include "lix/Render/Texture.hpp"
@@ -218,6 +219,23 @@ void Editor::focusCameraOnSelected() {
     glm::vec3 dir = m_camera.forward();
     float dist = 8.0f;
     m_camera.position = target - dir * dist + glm::vec3(0.0f, 1.0f, 0.0f);
+}
+
+void Editor::dropToGround(Entity e) {
+    Transform* t = m_world.getTransform(e);
+    if (!t) return;
+    glm::vec3 halfExtents =
+        m_world.has<BoxCollider>(e) ? m_world.getBoxCollider(e)->halfExtents * t->scale
+                                    : t->scale * 0.5f;
+    AABB box;
+    box.min = t->position - halfExtents;
+    box.max = t->position + halfExtents;
+    PhysicsWorld::Hit hit;
+    glm::vec3 delta(0.0f, -500.0f, 0.0f);
+    if (m_physics.castBox(m_world, box, delta, hit)) {
+        t->position.y -= glm::length(delta) - hit.depth;
+        t->position.y += 0.001f;
+    }
 }
 
 void Editor::pickEntity(const glm::vec2& ndc) {
@@ -543,6 +561,7 @@ void Editor::drawInspector() {
         Transform* t = m_world.getTransform(e);
         if (t && ImGui::CollapsingHeader("Transformation", ImGuiTreeNodeFlags_DefaultOpen)) {
             dragVec3("Position", t->position);
+            if (ImGui::Button("Poser au sol")) dropToGround(e);
             glm::vec3 deg = glm::degrees(t->rotation);
             if (dragVec3("Rotation (deg)", deg, 0.5f)) t->rotation = glm::radians(deg);
             dragVec3("Echelle", t->scale, 0.05f);
@@ -585,13 +604,19 @@ void Editor::drawInspector() {
         if (LightComponent* l = m_world.getLight(e)) {
             if (ImGui::CollapsingHeader("Lumiere", ImGuiTreeNodeFlags_DefaultOpen)) {
                 int type = static_cast<int>(l->type);
-                const char* types[] = {"Directionnelle", "Ponctuelle"};
-                ImGui::Combo("Type", &type, types, 2);
+                const char* types[] = {"Directionnelle", "Ponctuelle", "Projecteur"};
+                ImGui::Combo("Type", &type, types, 3);
                 l->type = static_cast<LightComponent::Type>(type);
                 ImGui::ColorEdit3("Couleur", &l->color.r);
-                ImGui::DragFloat("Intensite", &l->intensity, 0.1f, 0.0f, 100.0f);
-                if (l->type == LightComponent::Type::Point)
+                ImGui::DragFloat("Intensite", &l->intensity, 0.5f, 0.0f, 500.0f);
+                if (l->type == LightComponent::Type::Point || l->type == LightComponent::Type::Spot)
                     ImGui::DragFloat("Portee", &l->range, 0.5f, 1.0f, 200.0f);
+                if (l->type == LightComponent::Type::Spot) {
+                    ImGui::SliderFloat("Angle interieur", &l->innerAngle, 1.0f, 89.0f, "%.0f deg");
+                    ImGui::SliderFloat("Angle exterieur", &l->outerAngle, 2.0f, 89.0f, "%.0f deg");
+                    if (l->innerAngle > l->outerAngle) l->innerAngle = l->outerAngle;
+                    ImGui::Text("Direction : rotation de l'entite");
+                }
             }
         }
 
@@ -710,6 +735,14 @@ void Editor::drawViewport() {
                        "Clic droit + souris : regarder | WASD : bouger | E/Q : monter/descendre");
     ImGui::TextColored(ImVec4(1, 1, 1, 0.55f),
                        "Molette : vitesse | T/R/G : gizmo | F : centrer | Suppr : supprimer");
+    ImGui::Checkbox("Aimanter (ou maintenir Ctrl)", &m_snap);
+    if (m_snap) {
+        ImGui::SetNextItemWidth(120.0f);
+        ImGui::DragFloat("Pas translation", &m_snapTranslate, 0.05f, 0.05f, 10.0f, "%.2f m");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(100.0f);
+        ImGui::DragFloat("Pas rotation", &m_snapRotate, 1.0f, 1.0f, 90.0f, "%.0f deg");
+    }
     ImGui::EndGroup();
 
     ImGui::End();
@@ -736,7 +769,16 @@ void Editor::drawGizmo() {
     memcpy(projArr, &proj[0][0], 16 * sizeof(float));
     memcpy(modelArr, &model[0][0], 16 * sizeof(float));
 
-    ImGuizmo::Manipulate(viewArr, projArr, ops[m_gizmoOperation], ImGuizmo::LOCAL, modelArr);
+    bool snapActive = m_snap || ImGui::IsKeyDown(ImGuiMod_Ctrl);
+    float snapValues[3] = {0.0f, 0.0f, 0.0f};
+    if (snapActive) {
+        float s = m_gizmoOperation == 0 ? m_snapTranslate
+                 : m_gizmoOperation == 1 ? m_snapRotate
+                                         : m_snapScale;
+        snapValues[0] = snapValues[1] = snapValues[2] = s;
+    }
+    ImGuizmo::Manipulate(viewArr, projArr, ops[m_gizmoOperation], ImGuizmo::LOCAL, modelArr,
+                         nullptr, snapActive ? snapValues : nullptr);
     if (ImGuizmo::IsUsing()) {
         glm::mat4 newModel = glm::make_mat4(modelArr);        glm::vec3 scale;
         glm::quat rotation;
