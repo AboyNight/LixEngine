@@ -61,8 +61,8 @@ void PhysicsWorld::resolve(World& world, Entity e, RigidBody& rb, Transform& tr,
 
     for (const ColliderRef& c : colliders) {
         if (c.entity == e) continue;
-        glm::vec3 overlapMin = glm::max(self.min, c.box.min);
-        glm::vec3 overlapMax = glm::min(self.max, c.box.max);
+        glm::vec3 overlapMin = (glm::max)(self.min, c.box.min);
+        glm::vec3 overlapMax = (glm::min)(self.max, c.box.max);
         glm::vec3 overlap = overlapMax - overlapMin;
         if (overlap.x <= 0.0f || overlap.y <= 0.0f || overlap.z <= 0.0f) continue;
 
@@ -115,8 +115,8 @@ bool PhysicsWorld::castBox(World& world, const AABB& box, const glm::vec3& delta
 
     for (const ColliderRef& c : colliders) {
         if (c.isTrigger) continue;
-        glm::vec3 overlapMin = glm::max(swept.min, c.box.min);
-        glm::vec3 overlapMax = glm::min(swept.max, c.box.max);
+        glm::vec3 overlapMin = (glm::max)(swept.min, c.box.min);
+        glm::vec3 overlapMax = (glm::min)(swept.max, c.box.max);
         glm::vec3 overlap = overlapMax - overlapMin;
         if (overlap.x < 0.0f || overlap.y < 0.0f || overlap.z < 0.0f) continue;
         // Entry time per axis

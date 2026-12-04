@@ -9,6 +9,10 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+if(MSVC)
+    add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+endif()
+
 option(LIX_BUILD_EDITOR   "Build the Lix editor"        ON)
 option(LIX_BUILD_EXAMPLES "Build example games"         ON)
 option(LIX_BUILD_TESTS    "Build headless unit tests"   ON)

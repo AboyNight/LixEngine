@@ -18,8 +18,8 @@ struct AABB {
     glm::vec3 center() const { return (min + max) * 0.5f; }
     glm::vec3 size() const { return max - min; }
     void expand(const glm::vec3& p) {
-        min = glm::min(min, p);
-        max = glm::max(max, p);
+        min = (glm::min)(min, p);
+        max = (glm::max)(max, p);
     }
     static AABB fromVertices(const std::vector<Vertex>& verts) {
         AABB box;

@@ -207,10 +207,10 @@ void Editor::pickEntity(const glm::vec2& ndc) {
         glm::vec3 inv = 1.0f / dir;
         glm::vec3 t0s = (box.min - m_camera.position) * inv;
         glm::vec3 t1s = (box.max - m_camera.position) * inv;
-        glm::vec3 tsmaller = glm::min(t0s, t1s);
-        glm::vec3 tbigger = glm::max(t0s, t1s);
-        float tmin = glm::max(glm::max(tsmaller.x, tsmaller.y), tsmaller.z);
-        float tmax = glm::min(glm::min(tbigger.x, tbigger.y), tbigger.z);
+        glm::vec3 tsmaller = (glm::min)(t0s, t1s);
+        glm::vec3 tbigger = (glm::max)(t0s, t1s);
+        float tmin = (glm::max)((glm::max)(tsmaller.x, tsmaller.y), tsmaller.z);
+        float tmax = (glm::min)((glm::min)(tbigger.x, tbigger.y), tbigger.z);
         if (tmax < 0.0f || tmin > tmax) continue;
         float dist = tmin > 0.0f ? tmin : tmax;
         if (dist < bestDist) {

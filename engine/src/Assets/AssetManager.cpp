@@ -7,9 +7,18 @@
 #include <sstream>
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
+#include <direct.h>
+#define LIX_GETCWD _getcwd
 #else
 #include <unistd.h>
+#define LIX_GETCWD getcwd
 #endif
 
 namespace lix {
@@ -306,7 +315,7 @@ std::string findAssetDir() {
 
     // From the working directory upwards
     char cwd[4096];
-    if (getcwd(cwd, sizeof(cwd))) {
+    if (LIX_GETCWD(cwd, sizeof(cwd))) {
         dir = cwd;
         for (int i = 0; i < 6; ++i) {
             if (contains(dir + "/assets/")) return dir + "/assets/";
